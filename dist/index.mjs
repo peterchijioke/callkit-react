@@ -1,7 +1,7 @@
 'use client';
 
 // src/context.tsx
-import React, { createContext, useContext, useEffect } from "react";
+import React, { createContext, useContext, useEffect, useRef } from "react";
 import {
   CallClient,
   WebSocketSignalingAdapter
@@ -17,6 +17,9 @@ function CallProvider({
   children
 }) {
   const [managedClient, setManagedClient] = React.useState(null);
+  const iceServersRef = useRef(iceServers);
+  iceServersRef.current = iceServers;
+  const iceServersKey = iceServers ? JSON.stringify(iceServers) : "";
   useEffect(() => {
     if (externalClient) {
       setManagedClient(null);
@@ -34,13 +37,13 @@ function CallProvider({
     const created = new CallClient({
       signaling: adapter,
       transport,
-      iceServers
+      iceServers: iceServersRef.current
     });
     setManagedClient(created);
     return () => {
       void created.destroy();
     };
-  }, [externalClient, signaling, signalingUrl, transport, iceServers]);
+  }, [externalClient, signaling, signalingUrl, transport, iceServersKey]);
   const client = externalClient ?? managedClient;
   return /* @__PURE__ */ jsx(CallContext.Provider, { value: client, children });
 }
@@ -113,6 +116,10 @@ function useLocalMedia() {
       setAudioState(client.media.audioEnabled);
       setVideoState(client.media.videoEnabled);
     });
+    const unsubMute = client.media.on("muteStateChanged", ({ audioEnabled: a, videoEnabled: v }) => {
+      setAudioState(a);
+      setVideoState(v);
+    });
     const unsubParticipant = client.on("participantUpdated", (p) => {
       if (p.isLocal) {
         setAudioState(p.audioEnabled);
@@ -121,6 +128,7 @@ function useLocalMedia() {
     });
     return () => {
       unsubStream();
+      unsubMute();
       unsubParticipant();
     };
   }, [client]);
@@ -273,7 +281,7 @@ function useParticipant(peerId) {
 }
 
 // src/components/VideoView.tsx
-import { useEffect as useEffect6, useRef } from "react";
+import { useEffect as useEffect6, useRef as useRef2 } from "react";
 import { jsx as jsx2 } from "react/jsx-runtime";
 function VideoView({
   participant,
@@ -286,7 +294,7 @@ function VideoView({
   style,
   ...rest
 }) {
-  const videoRef = useRef(null);
+  const videoRef = useRef2(null);
   const { selectedDevices } = useMediaDevices();
   const resolvedStream = streamProp ?? participant?.stream ?? null;
   const isLocal = participant?.isLocal ?? false;
@@ -299,6 +307,11 @@ function VideoView({
     if (el.srcObject !== resolvedStream) {
       el.srcObject = resolvedStream;
     }
+    return () => {
+      if (el.srcObject === resolvedStream) {
+        el.srcObject = null;
+      }
+    };
   }, [resolvedStream]);
   useEffect6(() => {
     const el = videoRef.current;
@@ -323,7 +336,7 @@ function VideoView({
 }
 
 // src/components/AudioView.tsx
-import { useEffect as useEffect7, useRef as useRef2 } from "react";
+import { useEffect as useEffect7, useRef as useRef3 } from "react";
 import { jsx as jsx3 } from "react/jsx-runtime";
 function AudioView({
   participant,
@@ -333,7 +346,7 @@ function AudioView({
   autoPlay = true,
   ...rest
 }) {
-  const audioRef = useRef2(null);
+  const audioRef = useRef3(null);
   const { selectedDevices } = useMediaDevices();
   const resolvedStream = streamProp ?? participant?.stream ?? null;
   const isLocal = participant?.isLocal ?? false;
@@ -345,6 +358,11 @@ function AudioView({
     if (el.srcObject !== resolvedStream) {
       el.srcObject = resolvedStream;
     }
+    return () => {
+      if (el.srcObject === resolvedStream) {
+        el.srcObject = null;
+      }
+    };
   }, [resolvedStream]);
   useEffect7(() => {
     const el = audioRef.current;

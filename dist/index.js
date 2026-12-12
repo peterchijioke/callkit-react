@@ -58,6 +58,9 @@ function CallProvider({
   children
 }) {
   const [managedClient, setManagedClient] = import_react.default.useState(null);
+  const iceServersRef = (0, import_react.useRef)(iceServers);
+  iceServersRef.current = iceServers;
+  const iceServersKey = iceServers ? JSON.stringify(iceServers) : "";
   (0, import_react.useEffect)(() => {
     if (externalClient) {
       setManagedClient(null);
@@ -75,13 +78,13 @@ function CallProvider({
     const created = new import_callkit_core.CallClient({
       signaling: adapter,
       transport,
-      iceServers
+      iceServers: iceServersRef.current
     });
     setManagedClient(created);
     return () => {
       void created.destroy();
     };
-  }, [externalClient, signaling, signalingUrl, transport, iceServers]);
+  }, [externalClient, signaling, signalingUrl, transport, iceServersKey]);
   const client = externalClient ?? managedClient;
   return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CallContext.Provider, { value: client, children });
 }
@@ -154,6 +157,10 @@ function useLocalMedia() {
       setAudioState(client.media.audioEnabled);
       setVideoState(client.media.videoEnabled);
     });
+    const unsubMute = client.media.on("muteStateChanged", ({ audioEnabled: a, videoEnabled: v }) => {
+      setAudioState(a);
+      setVideoState(v);
+    });
     const unsubParticipant = client.on("participantUpdated", (p) => {
       if (p.isLocal) {
         setAudioState(p.audioEnabled);
@@ -162,6 +169,7 @@ function useLocalMedia() {
     });
     return () => {
       unsubStream();
+      unsubMute();
       unsubParticipant();
     };
   }, [client]);
@@ -340,6 +348,11 @@ function VideoView({
     if (el.srcObject !== resolvedStream) {
       el.srcObject = resolvedStream;
     }
+    return () => {
+      if (el.srcObject === resolvedStream) {
+        el.srcObject = null;
+      }
+    };
   }, [resolvedStream]);
   (0, import_react6.useEffect)(() => {
     const el = videoRef.current;
@@ -386,6 +399,11 @@ function AudioView({
     if (el.srcObject !== resolvedStream) {
       el.srcObject = resolvedStream;
     }
+    return () => {
+      if (el.srcObject === resolvedStream) {
+        el.srcObject = null;
+      }
+    };
   }, [resolvedStream]);
   (0, import_react7.useEffect)(() => {
     const el = audioRef.current;

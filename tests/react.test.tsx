@@ -1,6 +1,8 @@
 import React from 'react';
-import { render, act } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, act, cleanup } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+afterEach(cleanup);
 import {
   CallClient,
   type MediaAdapter,
