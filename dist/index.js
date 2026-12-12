@@ -1,8 +1,10 @@
 'use client';
 "use strict";
+var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -16,6 +18,14 @@ var __copyProps = (to, from, except, desc) => {
   }
   return to;
 };
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // src/index.ts
@@ -35,7 +45,7 @@ __export(index_exports, {
 module.exports = __toCommonJS(index_exports);
 
 // src/context.tsx
-var import_react = require("react");
+var import_react = __toESM(require("react"));
 var import_callkit_core = require("@peterchijioke/callkit-core");
 var import_jsx_runtime = require("react/jsx-runtime");
 var CallContext = (0, import_react.createContext)(null);
@@ -47,13 +57,14 @@ function CallProvider({
   iceServers,
   children
 }) {
-  const ownedClientRef = (0, import_react.useRef)(null);
-  const client = (0, import_react.useMemo)(() => {
+  const [managedClient, setManagedClient] = import_react.default.useState(null);
+  (0, import_react.useEffect)(() => {
     if (externalClient) {
-      return externalClient;
+      setManagedClient(null);
+      return;
     }
     if (typeof window === "undefined") {
-      return null;
+      return;
     }
     const adapter = signaling ?? (signalingUrl ? new import_callkit_core.WebSocketSignalingAdapter({ url: signalingUrl }) : null);
     if (!adapter) {
@@ -66,18 +77,12 @@ function CallProvider({
       transport,
       iceServers
     });
-    ownedClientRef.current = created;
-    return created;
-  }, [externalClient, signaling, signalingUrl, transport, iceServers]);
-  (0, import_react.useEffect)(() => {
-    const owned = ownedClientRef.current;
+    setManagedClient(created);
     return () => {
-      if (owned && !externalClient) {
-        void owned.destroy();
-        ownedClientRef.current = null;
-      }
+      void created.destroy();
     };
-  }, [client, externalClient]);
+  }, [externalClient, signaling, signalingUrl, transport, iceServers]);
+  const client = externalClient ?? managedClient;
   return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CallContext.Provider, { value: client, children });
 }
 function useCallClient() {

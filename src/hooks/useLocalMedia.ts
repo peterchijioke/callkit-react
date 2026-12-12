@@ -30,6 +30,10 @@ export function useLocalMedia(): UseLocalMediaResult {
       setAudioState(client.media.audioEnabled);
       setVideoState(client.media.videoEnabled);
     });
+    const unsubMute = client.media.on('muteStateChanged', ({ audioEnabled: a, videoEnabled: v }) => {
+      setAudioState(a);
+      setVideoState(v);
+    });
     const unsubParticipant = client.on('participantUpdated', (p) => {
       if (p.isLocal) {
         setAudioState(p.audioEnabled);
@@ -39,6 +43,7 @@ export function useLocalMedia(): UseLocalMediaResult {
 
     return () => {
       unsubStream();
+      unsubMute();
       unsubParticipant();
     };
   }, [client]);

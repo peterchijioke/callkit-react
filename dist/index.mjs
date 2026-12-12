@@ -1,7 +1,7 @@
 'use client';
 
 // src/context.tsx
-import { createContext, useContext, useEffect, useMemo, useRef } from "react";
+import React, { createContext, useContext, useEffect } from "react";
 import {
   CallClient,
   WebSocketSignalingAdapter
@@ -16,13 +16,14 @@ function CallProvider({
   iceServers,
   children
 }) {
-  const ownedClientRef = useRef(null);
-  const client = useMemo(() => {
+  const [managedClient, setManagedClient] = React.useState(null);
+  useEffect(() => {
     if (externalClient) {
-      return externalClient;
+      setManagedClient(null);
+      return;
     }
     if (typeof window === "undefined") {
-      return null;
+      return;
     }
     const adapter = signaling ?? (signalingUrl ? new WebSocketSignalingAdapter({ url: signalingUrl }) : null);
     if (!adapter) {
@@ -35,18 +36,12 @@ function CallProvider({
       transport,
       iceServers
     });
-    ownedClientRef.current = created;
-    return created;
-  }, [externalClient, signaling, signalingUrl, transport, iceServers]);
-  useEffect(() => {
-    const owned = ownedClientRef.current;
+    setManagedClient(created);
     return () => {
-      if (owned && !externalClient) {
-        void owned.destroy();
-        ownedClientRef.current = null;
-      }
+      void created.destroy();
     };
-  }, [client, externalClient]);
+  }, [externalClient, signaling, signalingUrl, transport, iceServers]);
+  const client = externalClient ?? managedClient;
   return /* @__PURE__ */ jsx(CallContext.Provider, { value: client, children });
 }
 function useCallClient() {
@@ -163,7 +158,7 @@ function useLocalMedia() {
 }
 
 // src/hooks/useMediaDevices.ts
-import { useCallback as useCallback3, useEffect as useEffect4, useMemo as useMemo2, useState as useState3 } from "react";
+import { useCallback as useCallback3, useEffect as useEffect4, useMemo, useState as useState3 } from "react";
 var EMPTY_SELECTED = {
   audioInputId: null,
   videoInputId: null,
@@ -188,15 +183,15 @@ function useMediaDevices() {
       unsubSelected();
     };
   }, [client]);
-  const audioInputs = useMemo2(
+  const audioInputs = useMemo(
     () => devices.filter((d) => d.kind === "audioinput"),
     [devices]
   );
-  const videoInputs = useMemo2(
+  const videoInputs = useMemo(
     () => devices.filter((d) => d.kind === "videoinput"),
     [devices]
   );
-  const audioOutputs = useMemo2(
+  const audioOutputs = useMemo(
     () => devices.filter((d) => d.kind === "audiooutput"),
     [devices]
   );
@@ -239,7 +234,7 @@ function useMediaDevices() {
 }
 
 // src/hooks/useParticipants.ts
-import { useEffect as useEffect5, useMemo as useMemo3, useState as useState4 } from "react";
+import { useEffect as useEffect5, useMemo as useMemo2, useState as useState4 } from "react";
 function useParticipants() {
   const client = useCallClient();
   const [participants, setParticipants] = useState4(
@@ -259,11 +254,11 @@ function useParticipants() {
       unsubs.forEach((u) => u());
     };
   }, [client]);
-  const localParticipant = useMemo3(
+  const localParticipant = useMemo2(
     () => participants.find((p) => p.isLocal) ?? null,
     [participants]
   );
-  const remoteParticipants = useMemo3(
+  const remoteParticipants = useMemo2(
     () => participants.filter((p) => !p.isLocal),
     [participants]
   );
@@ -271,14 +266,14 @@ function useParticipants() {
 }
 function useParticipant(peerId) {
   const { participants } = useParticipants();
-  return useMemo3(
+  return useMemo2(
     () => participants.find((p) => p.id === peerId) ?? null,
     [participants, peerId]
   );
 }
 
 // src/components/VideoView.tsx
-import { useEffect as useEffect6, useRef as useRef2 } from "react";
+import { useEffect as useEffect6, useRef } from "react";
 import { jsx as jsx2 } from "react/jsx-runtime";
 function VideoView({
   participant,
@@ -291,7 +286,7 @@ function VideoView({
   style,
   ...rest
 }) {
-  const videoRef = useRef2(null);
+  const videoRef = useRef(null);
   const { selectedDevices } = useMediaDevices();
   const resolvedStream = streamProp ?? participant?.stream ?? null;
   const isLocal = participant?.isLocal ?? false;
@@ -328,7 +323,7 @@ function VideoView({
 }
 
 // src/components/AudioView.tsx
-import { useEffect as useEffect7, useRef as useRef3 } from "react";
+import { useEffect as useEffect7, useRef as useRef2 } from "react";
 import { jsx as jsx3 } from "react/jsx-runtime";
 function AudioView({
   participant,
@@ -338,7 +333,7 @@ function AudioView({
   autoPlay = true,
   ...rest
 }) {
-  const audioRef = useRef3(null);
+  const audioRef = useRef2(null);
   const { selectedDevices } = useMediaDevices();
   const resolvedStream = streamProp ?? participant?.stream ?? null;
   const isLocal = participant?.isLocal ?? false;

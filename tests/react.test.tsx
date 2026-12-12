@@ -8,7 +8,7 @@ import {
   type SignalingState,
   type SignalMessage,
 } from '@peterchijioke/callkit-core';
-import { CallProvider, useCall, useLocalMedia, useParticipants, VideoView } from '../src';
+import { CallProvider, useCall, useCallClient, useLocalMedia, useParticipants, VideoView } from '../src';
 
 class FakeSignaling implements SignalingAdapter {
   state: SignalingState = 'disconnected';
@@ -116,6 +116,57 @@ describe('@peterchijioke/callkit-react', () => {
       getByText('ToggleAudio').click();
     });
 
+    expect(getByTestId('audio').textContent).toBe('false');
+  });
+
+  it('does not recreate CallClient when parent re-renders with an inline iceServers array', () => {
+    const signaling = new FakeSignaling();
+    const seenClients: Array<CallClient | null> = [];
+
+    function Observer() {
+      const client = useCallClient();
+      seenClients.push(client);
+      return null;
+    }
+
+    const { rerender } = render(
+      <CallProvider signaling={signaling} iceServers={[{ urls: 'stun:stun.example.com:3478' }]}>
+        <Observer />
+      </CallProvider>
+    );
+
+    const firstClient = seenClients.at(-1);
+    expect(firstClient).toBeInstanceOf(CallClient);
+
+    rerender(
+      <CallProvider signaling={signaling} iceServers={[{ urls: 'stun:stun.example.com:3478' }]}>
+        <Observer />
+      </CallProvider>
+    );
+
+    expect(seenClients.at(-1)).toBe(firstClient);
+  });
+
+  it('syncs useLocalMedia mute state even before joining a room (pre-call preview)', async () => {
+    const client = new CallClient({
+      signaling: new FakeSignaling(),
+      mediaAdapter: createFakeMediaAdapter(),
+    });
+
+    const { getByTestId } = render(
+      <CallProvider client={client}>
+        <TestRoom />
+      </CallProvider>
+    );
+
+    await act(async () => {
+      await client.media.startLocalMedia({ audio: true, video: true });
+    });
+    expect(getByTestId('audio').textContent).toBe('true');
+
+    await act(async () => {
+      client.media.setAudioEnabled(false);
+    });
     expect(getByTestId('audio').textContent).toBe('false');
   });
 });

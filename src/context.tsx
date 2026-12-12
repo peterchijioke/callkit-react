@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useRef } from 'react';
 import {
   CallClient,
   WebSocketSignalingAdapter,
@@ -33,15 +33,19 @@ export function CallProvider({
   iceServers,
   children,
 }: CallProviderProps): React.ReactElement {
-  const ownedClientRef = useRef<CallClient | null>(null);
+  const [managedClient, setManagedClient] = React.useState<CallClient | null>(null);
+  const iceServersRef = useRef(iceServers);
+  iceServersRef.current = iceServers;
+  // Stabilize inline `iceServers={[...]}` literals so parent re-renders don't tear down active calls.
+  const iceServersKey = iceServers ? JSON.stringify(iceServers) : '';
 
-  const client = useMemo<CallClient | null>(() => {
+  useEffect(() => {
     if (externalClient) {
-      return externalClient;
+      setManagedClient(null);
+      return;
     }
-    // SSR guard: never instantiate WebRTC/WebSocket clients on the server
     if (typeof window === 'undefined') {
-      return null;
+      return;
     }
     const adapter =
       signaling ??
@@ -54,21 +58,16 @@ export function CallProvider({
     const created = new CallClient({
       signaling: adapter,
       transport,
-      iceServers,
+      iceServers: iceServersRef.current,
     });
-    ownedClientRef.current = created;
-    return created;
-  }, [externalClient, signaling, signalingUrl, transport, iceServers]);
+    setManagedClient(created);
 
-  useEffect(() => {
-    const owned = ownedClientRef.current;
     return () => {
-      if (owned && !externalClient) {
-        void owned.destroy();
-        ownedClientRef.current = null;
-      }
+      void created.destroy();
     };
-  }, [client, externalClient]);
+  }, [externalClient, signaling, signalingUrl, transport, iceServersKey]);
+
+  const client = externalClient ?? managedClient;
 
   return <CallContext.Provider value={client}>{children}</CallContext.Provider>;
 }

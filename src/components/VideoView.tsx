@@ -45,6 +45,11 @@ export function VideoView({
     if (el.srcObject !== resolvedStream) {
       el.srcObject = resolvedStream;
     }
+    return () => {
+      if (el.srcObject === resolvedStream) {
+        el.srcObject = null;
+      }
+    };
   }, [resolvedStream]);
 
   useEffect(() => {

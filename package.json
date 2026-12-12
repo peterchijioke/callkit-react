@@ -43,12 +43,16 @@
     "callkit"
   ],
   "license": "MIT",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "peerDependencies": {
     "@peterchijioke/callkit-core": "^0.1.0",
     "react": ">=18.0.0"
   },
   "devDependencies": {
-    "@peterchijioke/callkit-core": "file:../callkit-core",
+    "@peterchijioke/callkit-core": "^0.1.0",
     "@testing-library/react": "^16.1.0",
     "@types/react": "^19.0.0",
     "jsdom": "^25.0.1",
