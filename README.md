@@ -123,7 +123,7 @@ Provides a `CallClient` instance to all nested hooks and components. Safe to ren
 | `signalingUrl` | `string` | WebSocket URL to automatically create a managed `CallClient` (destroyed on unmount). |
 | `signaling` | `SignalingAdapter` | Custom signaling adapter when not passing `client`. |
 | `transport` | `MediaTransport` | Optional transport (e.g. `new SfuTransport(driver)`) when not passing `client`. |
-| `iceServers` | `IceServerConfig[]` | Default STUN/TURN servers when not passing `client`. |
+| `iceServers` | `IceServerConfig[]` | Default STUN/TURN servers when not passing `client` (stabilized by value so inline array literals will not recreate the client on re-render). |
 
 ### Hooks
 
@@ -132,7 +132,7 @@ Manages call lifecycle and connection state.
 - Returns: `{ state, roomId, localPeerId, error, join(options), leave() }`.
 
 #### `useLocalMedia()`
-Controls the local microphone and camera.
+Controls the local microphone and camera (stays in sync both during a call and in pre-call preview before `join()`).
 - Returns: `{ stream, audioEnabled, videoEnabled, toggleAudio(), toggleVideo(), setAudioEnabled(bool), setVideoEnabled(bool) }`.
 
 #### `useMediaDevices()`
