@@ -2,6 +2,8 @@
 
 SSR-safe React and Next.js (App Router `'use client'`) hooks and headless audio/video components for `@peterchijioke/callkit-core`.
 
+> **Live Demo:** Test these hooks and components live in your browser at **[packages-site.vercel.app/demo/callkit](https://packages-site.vercel.app/demo/callkit)** (open in two tabs or share the room link).
+
 ## Companion Packages
 
 | Package | Purpose |
